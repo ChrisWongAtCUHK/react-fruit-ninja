@@ -1,152 +1,192 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, Volume2, VolumeX, Heart, Trophy, Home, Zap, ShieldAlert } from 'lucide-react';
-import { FloatingText, Fruit, FruitHalf, GameMode, GameState, JuiceParticle, SlicePoint, Splatter } from '../types';
-import { soundManager } from '../utils/audio';
-import { drawFruit, drawFruitHalf, drawJuiceParticle, drawSliceTrail, drawSplatter } from '../utils/canvasRenderer';
-import { createRandomFruit } from '../utils/fruitFactory';
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  Heart,
+  Trophy,
+  Home,
+  Zap,
+  ShieldAlert,
+} from 'lucide-react'
+import {
+  FloatingText,
+  Fruit,
+  FruitHalf,
+  GameMode,
+  GameState,
+  JuiceParticle,
+  SlicePoint,
+  Splatter,
+} from '../types'
+import { soundManager } from '../utils/audio'
+import {
+  drawFruit,
+  drawFruitHalf,
+  drawJuiceParticle,
+  drawSliceTrail,
+  drawSplatter,
+} from '../utils/canvasRenderer'
+import { createRandomFruit } from '../utils/fruitFactory'
 
 interface FruitNinjaCanvasProps {
-  gameMode: GameMode;
-  onBackToMenu: () => void;
+  gameMode: GameMode
+  onBackToMenu: () => void
 }
 
-export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, onBackToMenu }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
+  gameMode,
+  onBackToMenu,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   // Game state
-  const [score, setScore] = useState<number>(0);
+  const [score, setScore] = useState<number>(0)
   const [highScore, setHighScore] = useState<number>(() => {
-    return parseInt(localStorage.getItem(`fn_highscore_${gameMode}`) || '0', 10);
-  });
-  const [lives, setLives] = useState<number>(gameMode === 'classic' ? 3 : 0);
-  const [timeLeft, setTimeLeft] = useState<number>(gameMode !== 'classic' ? 60 : 0);
-  const [gameState, setGameState] = useState<GameState>('playing');
-  const [isMuted, setIsMuted] = useState<boolean>(soundManager.getMuted());
-  const [comboDisplay, setComboDisplay] = useState<string | null>(null);
+    return parseInt(localStorage.getItem(`fn_highscore_${gameMode}`) || '0', 10)
+  })
+  const [lives, setLives] = useState<number>(gameMode === 'classic' ? 3 : 0)
+  const [timeLeft, setTimeLeft] = useState<number>(
+    gameMode !== 'classic' ? 60 : 0,
+  )
+  const [gameState, setGameState] = useState<GameState>('playing')
+  const [isMuted, setIsMuted] = useState<boolean>(soundManager.getMuted())
+  const [comboDisplay, setComboDisplay] = useState<string | null>(null)
 
   // Mutable ref storage for game loop animation
-  const fruitsRef = useRef<Fruit[]>([]);
-  const fruitHalvesRef = useRef<FruitHalf[]>([]);
-  const juiceParticlesRef = useRef<JuiceParticle[]>([]);
-  const splattersRef = useRef<Splatter[]>([]);
-  const floatingTextsRef = useRef<FloatingText[]>([]);
-  const sliceTrailRef = useRef<SlicePoint[]>([]);
-  const isMouseDownRef = useRef<boolean>(false);
-  const spawnTimerRef = useRef<number>(0);
-  const comboCounterRef = useRef<{ count: number; timer: number }>({ count: 0, timer: 0 });
-  const animFrameIdRef = useRef<number | null>(null);
+  const fruitsRef = useRef<Fruit[]>([])
+  const fruitHalvesRef = useRef<FruitHalf[]>([])
+  const juiceParticlesRef = useRef<JuiceParticle[]>([])
+  const splattersRef = useRef<Splatter[]>([])
+  const floatingTextsRef = useRef<FloatingText[]>([])
+  const sliceTrailRef = useRef<SlicePoint[]>([])
+  const isMouseDownRef = useRef<boolean>(false)
+  const spawnTimerRef = useRef<number>(0)
+  const comboCounterRef = useRef<{ count: number; timer: number }>({
+    count: 0,
+    timer: 0,
+  })
+  const animFrameIdRef = useRef<number | null>(null)
 
   // Keep state sync in refs for loop
-  const gameStateRef = useRef<GameState>(gameState);
-  gameStateRef.current = gameState;
+  const gameStateRef = useRef<GameState>(gameState)
+  gameStateRef.current = gameState
 
-  const scoreRef = useRef<number>(score);
-  scoreRef.current = score;
+  const scoreRef = useRef<number>(score)
+  scoreRef.current = score
 
-  const livesRef = useRef<number>(lives);
-  livesRef.current = lives;
+  const livesRef = useRef<number>(lives)
+  livesRef.current = lives
 
   // Sound toggle
   const toggleSound = () => {
-    const next = !isMuted;
-    setIsMuted(next);
-    soundManager.setMuted(next);
-  };
+    const next = !isMuted
+    setIsMuted(next)
+    soundManager.setMuted(next)
+  }
 
   // RESTART OPERATION METHOD
   const restartGame = useCallback(() => {
-    soundManager.playRestartSound();
+    soundManager.playRestartSound()
 
     // Clear all game entities
-    fruitsRef.current = [];
-    fruitHalvesRef.current = [];
-    juiceParticlesRef.current = [];
-    splattersRef.current = [];
-    floatingTextsRef.current = [];
-    sliceTrailRef.current = [];
-    isMouseDownRef.current = false;
-    spawnTimerRef.current = 0;
-    comboCounterRef.current = { count: 0, timer: 0 };
+    fruitsRef.current = []
+    fruitHalvesRef.current = []
+    juiceParticlesRef.current = []
+    splattersRef.current = []
+    floatingTextsRef.current = []
+    sliceTrailRef.current = []
+    isMouseDownRef.current = false
+    spawnTimerRef.current = 0
+    comboCounterRef.current = { count: 0, timer: 0 }
 
     // Reset scores & lives
-    setScore(0);
-    setLives(gameMode === 'classic' ? 3 : 0);
-    setTimeLeft(gameMode !== 'classic' ? 60 : 0);
-    setGameState('playing');
-    setComboDisplay(null);
-  }, [gameMode]);
+    setScore(0)
+    setLives(gameMode === 'classic' ? 3 : 0)
+    setTimeLeft(gameMode !== 'classic' ? 60 : 0)
+    setGameState('playing')
+    setComboDisplay(null)
+  }, [gameMode])
 
   // Pause toggle
   const togglePause = useCallback(() => {
     if (gameState === 'playing') {
-      setGameState('paused');
+      setGameState('paused')
     } else if (gameState === 'paused') {
-      setGameState('playing');
+      setGameState('playing')
     }
-  }, [gameState]);
+  }, [gameState])
 
   // Handle game over logic
-  const triggerGameOver = useCallback((reason?: string) => {
-    setGameState('gameover');
-    if (scoreRef.current > highScore) {
-      setHighScore(scoreRef.current);
-      localStorage.setItem(`fn_highscore_${gameMode}`, scoreRef.current.toString());
-    }
-  }, [gameMode, highScore]);
+  const triggerGameOver = useCallback(
+    (reason?: string) => {
+      setGameState('gameover')
+      if (scoreRef.current > highScore) {
+        setHighScore(scoreRef.current)
+        localStorage.setItem(
+          `fn_highscore_${gameMode}`,
+          scoreRef.current.toString(),
+        )
+      }
+    },
+    [gameMode, highScore],
+  )
 
   // Timer countdown for Zen & Arcade mode
   useEffect(() => {
-    if (gameMode === 'classic' || gameState !== 'playing') return;
+    if (gameMode === 'classic' || gameState !== 'playing') return
 
     const interval = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
-          triggerGameOver('Time is up!');
-          return 0;
+          clearInterval(interval)
+          triggerGameOver('Time is up!')
+          return 0
         }
-        return prev - 1;
-      });
-    }, 1000);
+        return prev - 1
+      })
+    }, 1000)
 
-    return () => clearInterval(interval);
-  }, [gameMode, gameState, triggerGameOver]);
+    return () => clearInterval(interval)
+  }, [gameMode, gameState, triggerGameOver])
 
   // Collision detection helper: line segment to point/circle distance
   const isLineIntersectingCircle = (
     p1: { x: number; y: number },
     p2: { x: number; y: number },
-    circle: { x: number; y: number; radius: number }
+    circle: { x: number; y: number; radius: number },
   ) => {
-    const dx = p2.x - p1.x;
-    const dy = p2.y - p1.y;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len === 0) return false;
+    const dx = p2.x - p1.x
+    const dy = p2.y - p1.y
+    const len = Math.sqrt(dx * dx + dy * dy)
+    if (len === 0) return false
 
-    const u = ((circle.x - p1.x) * dx + (circle.y - p1.y) * dy) / (len * len);
-    const clampedU = Math.max(0, Math.min(1, u));
+    const u = ((circle.x - p1.x) * dx + (circle.y - p1.y) * dy) / (len * len)
+    const clampedU = Math.max(0, Math.min(1, u))
 
-    const nearestX = p1.x + clampedU * dx;
-    const nearestY = p1.y + clampedU * dy;
+    const nearestX = p1.x + clampedU * dx
+    const nearestY = p1.y + clampedU * dy
 
-    const distX = circle.x - nearestX;
-    const distY = circle.y - nearestY;
-    const dist = Math.sqrt(distX * distX + distY * distY);
+    const distX = circle.x - nearestX
+    const distY = circle.y - nearestY
+    const dist = Math.sqrt(distX * distX + distY * distY)
 
-    return dist <= circle.radius;
-  };
+    return dist <= circle.radius
+  }
 
   // Slice fruit action
   const sliceFruit = (fruit: Fruit, sliceAngle: number) => {
-    fruit.sliced = true;
+    fruit.sliced = true
 
     if (fruit.type === 'bomb') {
-      soundManager.playBombExplosion();
+      soundManager.playBombExplosion()
 
       // Bomb explosion particles
       for (let i = 0; i < 40; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = Math.random() * 12 + 4;
+        const angle = Math.random() * Math.PI * 2
+        const speed = Math.random() * 12 + 4
         juiceParticlesRef.current.push({
           id: 'p_' + Math.random(),
           x: fruit.x,
@@ -156,15 +196,15 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
           color: Math.random() > 0.5 ? '#ff3300' : '#ffcc00',
           size: Math.random() * 6 + 3,
           alpha: 1,
-        });
+        })
       }
 
       if (gameMode === 'classic') {
         // Bomb ends classic mode immediately
-        triggerGameOver('You sliced a bomb!');
+        triggerGameOver('You sliced a bomb!')
       } else {
         // Bomb deducts 10 points in Zen/Arcade
-        setScore((s) => Math.max(0, s - 10));
+        setScore((s) => Math.max(0, s - 10))
         floatingTextsRef.current.push({
           id: 'ft_' + Math.random(),
           x: fruit.x,
@@ -173,18 +213,18 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
           color: '#ff3333',
           opacity: 1,
           vy: -2,
-        });
+        })
       }
-      return;
+      return
     }
 
     // Normal fruit slice
-    soundManager.playSliceSound();
-    soundManager.playSquishSound();
+    soundManager.playSliceSound()
+    soundManager.playSquishSound()
 
     // Create 2 halves
-    const perpAngle = sliceAngle + Math.PI / 2;
-    const speed = 4;
+    const perpAngle = sliceAngle + Math.PI / 2
+    const speed = 4
 
     const half1: FruitHalf = {
       id: 'half_' + Math.random(),
@@ -200,7 +240,7 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
       innerColor: fruit.innerColor,
       opacity: 1,
       radius: fruit.radius,
-    };
+    }
 
     const half2: FruitHalf = {
       id: 'half_' + Math.random(),
@@ -216,14 +256,14 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
       innerColor: fruit.innerColor,
       opacity: 1,
       radius: fruit.radius,
-    };
+    }
 
-    fruitHalvesRef.current.push(half1, half2);
+    fruitHalvesRef.current.push(half1, half2)
 
     // Juice splash
     for (let i = 0; i < 18; i++) {
-      const pAngle = Math.random() * Math.PI * 2;
-      const pSpeed = Math.random() * 8 + 2;
+      const pAngle = Math.random() * Math.PI * 2
+      const pSpeed = Math.random() * 8 + 2
       juiceParticlesRef.current.push({
         id: 'jp_' + Math.random(),
         x: fruit.x,
@@ -233,7 +273,7 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
         color: fruit.innerColor,
         size: Math.random() * 4 + 2,
         alpha: 1,
-      });
+      })
     }
 
     // Splatter on background
@@ -245,25 +285,25 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
         color: fruit.innerColor,
         radius: fruit.radius * (0.8 + Math.random() * 0.5),
         alpha: 0.8,
-      });
+      })
       if (splattersRef.current.length > 12) {
-        splattersRef.current.shift();
+        splattersRef.current.shift()
       }
     }
 
     // Score & Combo tracking
-    const pointsGained = fruit.points;
-    setScore((s) => s + pointsGained);
+    const pointsGained = fruit.points
+    setScore((s) => s + pointsGained)
 
-    comboCounterRef.current.count += 1;
-    comboCounterRef.current.timer = 15; // frames window for combo
+    comboCounterRef.current.count += 1
+    comboCounterRef.current.timer = 15 // frames window for combo
 
     if (comboCounterRef.current.count >= 3) {
-      const bonus = comboCounterRef.current.count * 2;
-      setScore((s) => s + bonus);
-      soundManager.playComboSound(comboCounterRef.current.count);
-      setComboDisplay(`${comboCounterRef.current.count}x COMBO! +${bonus}`);
-      setTimeout(() => setComboDisplay(null), 1200);
+      const bonus = comboCounterRef.current.count * 2
+      setScore((s) => s + bonus)
+      soundManager.playComboSound(comboCounterRef.current.count)
+      setComboDisplay(`${comboCounterRef.current.count}x COMBO! +${bonus}`)
+      setTimeout(() => setComboDisplay(null), 1200)
     }
 
     floatingTextsRef.current.push({
@@ -274,188 +314,194 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
       color: fruit.color === '#276749' ? '#68d391' : '#f6ad55',
       opacity: 1,
       vy: -2.5,
-    });
-  };
+    })
+  }
 
   // Main Physics and Rendering Loop
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const canvas = canvasRef.current
+    if (!canvas) return
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
 
     // Handle canvas resize
     const handleResize = () => {
-      canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
-      canvas.height = canvas.parentElement?.clientHeight || window.innerHeight;
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
+      canvas.width = canvas.parentElement?.clientWidth || window.innerWidth
+      canvas.height = canvas.parentElement?.clientHeight || window.innerHeight
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
 
     const loop = () => {
       if (gameStateRef.current === 'playing') {
-        const w = canvas.width;
-        const h = canvas.height;
+        const w = canvas.width
+        const h = canvas.height
 
         // Clear canvas
-        ctx.clearRect(0, 0, w, h);
+        ctx.clearRect(0, 0, w, h)
 
         // 1. Draw Splatters
-        splattersRef.current.forEach((splatter) => drawSplatter(ctx, splatter));
+        splattersRef.current.forEach((splatter) => drawSplatter(ctx, splatter))
 
         // 2. Spawn Fruits
-        spawnTimerRef.current += 1;
+        spawnTimerRef.current += 1
         if (spawnTimerRef.current > 45) {
-          spawnTimerRef.current = 0;
-          const numToSpawn = Math.floor(Math.random() * 2) + 1;
+          spawnTimerRef.current = 0
+          const numToSpawn = Math.floor(Math.random() * 2) + 1
           for (let i = 0; i < numToSpawn; i++) {
-            fruitsRef.current.push(createRandomFruit(w, h, gameMode !== 'zen'));
+            fruitsRef.current.push(createRandomFruit(w, h, gameMode !== 'zen'))
           }
         }
 
         // 3. Update & Draw Fruits
-        const gravity = 0.38;
+        const gravity = 0.38
         for (let i = fruitsRef.current.length - 1; i >= 0; i--) {
-          const fruit = fruitsRef.current[i];
-          fruit.x += fruit.vx;
-          fruit.y += fruit.vy;
-          fruit.vy += gravity;
-          fruit.rotation += fruit.rotationSpeed;
+          const fruit = fruitsRef.current[i]
+          fruit.x += fruit.vx
+          fruit.y += fruit.vy
+          fruit.vy += gravity
+          fruit.rotation += fruit.rotationSpeed
 
-          drawFruit(ctx, fruit);
+          drawFruit(ctx, fruit)
 
           // Check slice collision with slice trail
           if (!fruit.sliced && sliceTrailRef.current.length >= 2) {
-            const p1 = sliceTrailRef.current[sliceTrailRef.current.length - 2];
-            const p2 = sliceTrailRef.current[sliceTrailRef.current.length - 1];
+            const p1 = sliceTrailRef.current[sliceTrailRef.current.length - 2]
+            const p2 = sliceTrailRef.current[sliceTrailRef.current.length - 1]
             if (isLineIntersectingCircle(p1, p2, fruit)) {
-              const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-              sliceFruit(fruit, angle);
+              const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x)
+              sliceFruit(fruit, angle)
             }
           }
 
           // Off screen bottom detection
           if (fruit.y > h + 100) {
-            if (!fruit.sliced && fruit.type !== 'bomb' && gameMode === 'classic') {
-              soundManager.playMissSound();
+            if (
+              !fruit.sliced &&
+              fruit.type !== 'bomb' &&
+              gameMode === 'classic'
+            ) {
+              soundManager.playMissSound()
               setLives((l) => {
-                const nextLives = l - 1;
+                const nextLives = l - 1
                 if (nextLives <= 0) {
-                  triggerGameOver('Missed too many fruits!');
+                  triggerGameOver('Missed too many fruits!')
                 }
-                return Math.max(0, nextLives);
-              });
+                return Math.max(0, nextLives)
+              })
             }
-            fruitsRef.current.splice(i, 1);
+            fruitsRef.current.splice(i, 1)
           }
         }
 
         // 4. Update & Draw Fruit Halves
         for (let i = fruitHalvesRef.current.length - 1; i >= 0; i--) {
-          const half = fruitHalvesRef.current[i];
-          half.x += half.vx;
-          half.y += half.vy;
-          half.vy += gravity;
-          half.rotation += half.rotationSpeed;
-          half.opacity -= 0.008;
+          const half = fruitHalvesRef.current[i]
+          half.x += half.vx
+          half.y += half.vy
+          half.vy += gravity
+          half.rotation += half.rotationSpeed
+          half.opacity -= 0.008
 
-          drawFruitHalf(ctx, half);
+          drawFruitHalf(ctx, half)
 
           if (half.y > h + 100 || half.opacity <= 0) {
-            fruitHalvesRef.current.splice(i, 1);
+            fruitHalvesRef.current.splice(i, 1)
           }
         }
 
         // 5. Update & Draw Particles
         for (let i = juiceParticlesRef.current.length - 1; i >= 0; i--) {
-          const p = juiceParticlesRef.current[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.2;
-          p.alpha -= 0.02;
+          const p = juiceParticlesRef.current[i]
+          p.x += p.vx
+          p.y += p.vy
+          p.vy += 0.2
+          p.alpha -= 0.02
 
-          drawJuiceParticle(ctx, p);
+          drawJuiceParticle(ctx, p)
 
           if (p.alpha <= 0) {
-            juiceParticlesRef.current.splice(i, 1);
+            juiceParticlesRef.current.splice(i, 1)
           }
         }
 
         // 6. Combo timer decrement
         if (comboCounterRef.current.timer > 0) {
-          comboCounterRef.current.timer -= 1;
+          comboCounterRef.current.timer -= 1
           if (comboCounterRef.current.timer === 0) {
-            comboCounterRef.current.count = 0;
+            comboCounterRef.current.count = 0
           }
         }
 
         // 7. Update & Draw Floating Text
         for (let i = floatingTextsRef.current.length - 1; i >= 0; i--) {
-          const ft = floatingTextsRef.current[i];
-          ft.y += ft.vy;
-          ft.opacity -= 0.02;
+          const ft = floatingTextsRef.current[i]
+          ft.y += ft.vy
+          ft.opacity -= 0.02
 
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, ft.opacity);
-          ctx.fillStyle = ft.color;
-          ctx.font = 'bold 24px sans-serif';
-          ctx.shadowColor = '#000';
-          ctx.shadowBlur = 4;
-          ctx.fillText(ft.text, ft.x, ft.y);
-          ctx.restore();
+          ctx.save()
+          ctx.globalAlpha = Math.max(0, ft.opacity)
+          ctx.fillStyle = ft.color
+          ctx.font = 'bold 24px sans-serif'
+          ctx.shadowColor = '#000'
+          ctx.shadowBlur = 4
+          ctx.fillText(ft.text, ft.x, ft.y)
+          ctx.restore()
 
           if (ft.opacity <= 0) {
-            floatingTextsRef.current.splice(i, 1);
+            floatingTextsRef.current.splice(i, 1)
           }
         }
 
         // 8. Decay and Draw Slice Trail
-        const now = Date.now();
-        sliceTrailRef.current = sliceTrailRef.current.filter((pt) => now - pt.time < 180);
-        drawSliceTrail(ctx, sliceTrailRef.current);
+        const now = Date.now()
+        sliceTrailRef.current = sliceTrailRef.current.filter(
+          (pt) => now - pt.time < 180,
+        )
+        drawSliceTrail(ctx, sliceTrailRef.current)
       }
 
-      animFrameIdRef.current = requestAnimationFrame(loop);
-    };
+      animFrameIdRef.current = requestAnimationFrame(loop)
+    }
 
-    loop();
+    loop()
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', handleResize)
       if (animFrameIdRef.current) {
-        cancelAnimationFrame(animFrameIdRef.current);
+        cancelAnimationFrame(animFrameIdRef.current)
       }
-    };
-  }, [gameMode, triggerGameOver]);
+    }
+  }, [gameMode, triggerGameOver])
 
   // Touch / Pointer Event Handlers for Blade Slicing
   const addPointerPoint = (clientX: number, clientY: number) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const canvas = canvasRef.current
+    if (!canvas) return
 
-    const rect = canvas.getBoundingClientRect();
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+    const rect = canvas.getBoundingClientRect()
+    const x = clientX - rect.left
+    const y = clientY - rect.top
 
-    sliceTrailRef.current.push({ x, y, time: Date.now() });
-  };
+    sliceTrailRef.current.push({ x, y, time: Date.now() })
+  }
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (gameState !== 'playing') return;
-    isMouseDownRef.current = true;
-    sliceTrailRef.current = [];
-    addPointerPoint(e.clientX, e.clientY);
-  };
+    if (gameState !== 'playing') return
+    isMouseDownRef.current = true
+    sliceTrailRef.current = []
+    addPointerPoint(e.clientX, e.clientY)
+  }
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (gameState !== 'playing' || !isMouseDownRef.current) return;
-    addPointerPoint(e.clientX, e.clientY);
-  };
+    if (gameState !== 'playing' || !isMouseDownRef.current) return
+    addPointerPoint(e.clientX, e.clientY)
+  }
 
   const handlePointerUp = () => {
-    isMouseDownRef.current = false;
-  };
+    isMouseDownRef.current = false
+  }
 
   return (
     <div className="relative w-full h-screen bg-gradient-radial from-[#FFB75E] to-[#ED8F03] overflow-hidden select-none">
@@ -474,8 +520,12 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
         {/* Left: Score & High Score */}
         <div className="flex items-center space-x-4 bg-black/40 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/20 text-white shadow-lg pointer-events-auto">
           <div>
-            <p className="text-xs font-semibold text-amber-200 uppercase tracking-wider">Score</p>
-            <p className="text-3xl font-extrabold text-white tracking-tight">{score}</p>
+            <p className="text-xs font-semibold text-amber-200 uppercase tracking-wider">
+              Score
+            </p>
+            <p className="text-3xl font-extrabold text-white tracking-tight">
+              {score}
+            </p>
           </div>
           <div className="h-8 w-px bg-white/20" />
           <div className="flex items-center space-x-1">
@@ -497,7 +547,9 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
         {gameMode !== 'classic' && (
           <div className="bg-black/40 backdrop-blur-md px-5 py-2 rounded-2xl border border-white/20 text-white flex items-center space-x-2">
             <Zap className="w-5 h-5 text-amber-400 animate-pulse" />
-            <span className="text-2xl font-black text-amber-300">{timeLeft}s</span>
+            <span className="text-2xl font-black text-amber-300">
+              {timeLeft}s
+            </span>
           </div>
         )}
 
@@ -509,7 +561,9 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
                 <Heart
                   key={heartIndex}
                   className={`w-6 h-6 transition-all duration-300 ${
-                    heartIndex <= lives ? 'text-red-500 fill-red-500 scale-100' : 'text-gray-500/50 scale-75'
+                    heartIndex <= lives
+                      ? 'text-red-500 fill-red-500 scale-100'
+                      : 'text-gray-500/50 scale-75'
                   }`}
                 />
               ))}
@@ -530,7 +584,11 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
             onClick={toggleSound}
             className="p-3 bg-black/40 hover:bg-black/60 text-white rounded-2xl backdrop-blur-md border border-white/20 transition-all active:scale-95 cursor-pointer"
           >
-            {isMuted ? <VolumeX className="w-5 h-5 text-red-400" /> : <Volume2 className="w-5 h-5" />}
+            {isMuted ? (
+              <VolumeX className="w-5 h-5 text-red-400" />
+            ) : (
+              <Volume2 className="w-5 h-5" />
+            )}
           </button>
 
           {/* Pause Button */}
@@ -600,12 +658,18 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
 
             <div className="grid grid-cols-2 gap-3 bg-black/50 p-4 rounded-2xl border border-white/10">
               <div className="p-2">
-                <p className="text-xs uppercase text-slate-400 font-medium">Final Score</p>
+                <p className="text-xs uppercase text-slate-400 font-medium">
+                  Final Score
+                </p>
                 <p className="text-3xl font-black text-white">{score}</p>
               </div>
               <div className="p-2 border-l border-white/10">
-                <p className="text-xs uppercase text-amber-400 font-medium">High Score</p>
-                <p className="text-3xl font-black text-amber-400">{Math.max(score, highScore)}</p>
+                <p className="text-xs uppercase text-amber-400 font-medium">
+                  High Score
+                </p>
+                <p className="text-3xl font-black text-amber-400">
+                  {Math.max(score, highScore)}
+                </p>
               </div>
             </div>
 
@@ -637,5 +701,5 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({ gameMode, on
         </div>
       )}
     </div>
-  );
-};
+  )
+}

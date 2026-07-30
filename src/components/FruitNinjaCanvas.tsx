@@ -10,6 +10,8 @@ import {
   Home,
   Zap,
   ShieldAlert,
+  Gauge,
+  FastForward,
 } from 'lucide-react'
 import {
   FloatingText,
@@ -55,6 +57,11 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
   const [isMuted, setIsMuted] = useState<boolean>(soundManager.getMuted())
   const [comboDisplay, setComboDisplay] = useState<string | null>(null)
 
+  // Game speed control (0.5x to 2.0x)
+  const [gameSpeed, setGameSpeed] = useState<number>(1.0)
+  const [showSpeedMenu, setShowSpeedMenu] = useState<boolean>(false)
+  const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+
   // Mutable ref storage for game loop animation
   const fruitsRef = useRef<Fruit[]>([])
   const fruitHalvesRef = useRef<FruitHalf[]>([])
@@ -79,6 +86,9 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
 
   const livesRef = useRef<number>(lives)
   livesRef.current = lives
+
+  const gameSpeedRef = useRef<number>(gameSpeed)
+  gameSpeedRef.current = gameSpeed
 
   // Sound toggle
   const toggleSound = () => {
@@ -344,8 +354,10 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
         // 1. Draw Splatters
         splattersRef.current.forEach((splatter) => drawSplatter(ctx, splatter))
 
+        const speed = gameSpeedRef.current
+
         // 2. Spawn Fruits
-        spawnTimerRef.current += 1
+        spawnTimerRef.current += 1 * speed
         if (spawnTimerRef.current > 45) {
           spawnTimerRef.current = 0
           const numToSpawn = Math.floor(Math.random() * 2) + 1
@@ -358,10 +370,10 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
         const gravity = 0.38
         for (let i = fruitsRef.current.length - 1; i >= 0; i--) {
           const fruit = fruitsRef.current[i]
-          fruit.x += fruit.vx
-          fruit.y += fruit.vy
-          fruit.vy += gravity
-          fruit.rotation += fruit.rotationSpeed
+          fruit.x += fruit.vx * speed
+          fruit.y += fruit.vy * speed
+          fruit.vy += gravity * speed
+          fruit.rotation += fruit.rotationSpeed * speed
 
           drawFruit(ctx, fruit)
 
@@ -398,11 +410,11 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
         // 4. Update & Draw Fruit Halves
         for (let i = fruitHalvesRef.current.length - 1; i >= 0; i--) {
           const half = fruitHalvesRef.current[i]
-          half.x += half.vx
-          half.y += half.vy
-          half.vy += gravity
-          half.rotation += half.rotationSpeed
-          half.opacity -= 0.008
+          half.x += half.vx * speed
+          half.y += half.vy * speed
+          half.vy += gravity * speed
+          half.rotation += half.rotationSpeed * speed
+          half.opacity -= 0.008 * speed
 
           drawFruitHalf(ctx, half)
 
@@ -414,10 +426,10 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
         // 5. Update & Draw Particles
         for (let i = juiceParticlesRef.current.length - 1; i >= 0; i--) {
           const p = juiceParticlesRef.current[i]
-          p.x += p.vx
-          p.y += p.vy
-          p.vy += 0.2
-          p.alpha -= 0.02
+          p.x += p.vx * speed
+          p.y += p.vy * speed
+          p.vy += 0.2 * speed
+          p.alpha -= 0.02 * speed
 
           drawJuiceParticle(ctx, p)
 
@@ -437,8 +449,8 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
         // 7. Update & Draw Floating Text
         for (let i = floatingTextsRef.current.length - 1; i >= 0; i--) {
           const ft = floatingTextsRef.current[i]
-          ft.y += ft.vy
-          ft.opacity -= 0.02
+          ft.y += ft.vy * speed
+          ft.opacity -= 0.02 * speed
 
           ctx.save()
           ctx.globalAlpha = Math.max(0, ft.opacity)
@@ -553,8 +565,8 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
           </div>
         )}
 
-        {/* Right: Lives (Classic Mode) & Quick Controls (Restart & Pause) */}
-        <div className="flex items-center space-x-3 pointer-events-auto">
+        {/* Right: Lives (Classic Mode) & Quick Controls (Speed, Restart & Pause) */}
+        <div className="flex items-center space-x-3 pointer-events-auto relative">
           {gameMode === 'classic' && (
             <div className="flex items-center space-x-1.5 bg-black/40 backdrop-blur-md px-3 py-2 rounded-2xl border border-white/20">
               {[1, 2, 3].map((heartIndex) => (
@@ -569,6 +581,45 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
               ))}
             </div>
           )}
+
+          {/* Speed Control HUD Button */}
+          <div className="relative">
+            <button
+              onClick={() => setShowSpeedMenu((prev) => !prev)}
+              title="Game Speed"
+              className="px-3 py-2.5 bg-black/40 hover:bg-black/60 text-amber-300 font-extrabold rounded-2xl backdrop-blur-md border border-white/20 transition-all active:scale-95 flex items-center space-x-1.5 cursor-pointer text-sm"
+            >
+              <Gauge className="w-4 h-4 text-amber-400" />
+              <span>{gameSpeed}x</span>
+            </button>
+
+            {/* Speed Selector Dropdown */}
+            {showSpeedMenu && (
+              <div className="absolute top-14 right-0 bg-slate-900/95 border-2 border-amber-500/40 backdrop-blur-xl p-3 rounded-2xl shadow-2xl z-50 min-w-40 space-y-1.5 animate-in fade-in zoom-in-95">
+                <p className="text-[10px] uppercase font-bold text-amber-300/80 px-2 pb-1 border-b border-white/10">
+                  Game Speed
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {SPEED_OPTIONS.map((spd) => (
+                    <button
+                      key={spd}
+                      onClick={() => {
+                        setGameSpeed(spd)
+                        setShowSpeedMenu(false)
+                      }}
+                      className={`py-1.5 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        gameSpeed === spd
+                          ? 'bg-amber-400 text-slate-950 font-black shadow-md'
+                          : 'bg-black/40 text-slate-200 hover:bg-white/10'
+                      }`}
+                    >
+                      {spd}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Quick Restart Button */}
           <button
@@ -614,10 +665,38 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
               <p className="text-4xl font-extrabold text-white">{score}</p>
             </div>
 
+            {/* Game Speed Control inside Pause Overlay */}
+            <div className="bg-black/40 p-3.5 rounded-2xl border border-white/10 space-y-2 text-left">
+              <div className="flex items-center justify-between text-xs uppercase font-extrabold text-amber-300">
+                <span className="flex items-center space-x-1.5">
+                  <Gauge className="w-4 h-4 text-amber-400" />
+                  <span>Game Speed</span>
+                </span>
+                <span className="text-white text-sm font-black">
+                  {gameSpeed}x
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {SPEED_OPTIONS.map((spd) => (
+                  <button
+                    key={spd}
+                    onClick={() => setGameSpeed(spd)}
+                    className={`py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      gameSpeed === spd
+                        ? 'bg-amber-400 text-slate-950 font-black shadow'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {spd}x
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-col space-y-3 pt-2">
               <button
                 onClick={togglePause}
-                className="w-full py-3.5 px-6 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold rounded-2xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center space-x-2 text-lg cursor-pointer"
+                className="w-full py-3.5 px-6 bg-linear-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold rounded-2xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center space-x-2 text-lg cursor-pointer"
               >
                 <Play className="w-5 h-5 fill-slate-950" />
                 <span>Resume Game</span>
@@ -683,7 +762,7 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
               {/* PRIMARY RESTART BUTTON ON GAME OVER */}
               <button
                 onClick={restartGame}
-                className="w-full py-4 px-6 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-2xl shadow-xl transition-all transform active:scale-95 flex items-center justify-center space-x-2 text-xl cursor-pointer"
+                className="w-full py-4 px-6 bg-linear-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-2xl shadow-xl transition-all transform active:scale-95 flex items-center justify-center space-x-2 text-xl cursor-pointer"
               >
                 <RotateCcw className="w-6 h-6" />
                 <span>Restart Game</span>

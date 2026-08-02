@@ -123,11 +123,29 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
   // Pause toggle
   const togglePause = useCallback(() => {
     if (gameState === 'playing') {
+      soundManager.playPauseSound(true)
       setGameState('paused')
     } else if (gameState === 'paused') {
+      soundManager.playPauseSound(false)
       setGameState('playing')
     }
   }, [gameState])
+
+  // Handle Space bar press to toggle pause/resume
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return
+      if (e.code === 'Space' || e.key === ' ') {
+        if (gameState === 'playing' || gameState === 'paused') {
+          e.preventDefault()
+          togglePause()
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [gameState, togglePause])
 
   // Handle game over logic
   const triggerGameOver = useCallback(
@@ -645,9 +663,13 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
           {/* Pause Button */}
           <button
             onClick={togglePause}
-            className="p-3 bg-black/40 hover:bg-black/60 text-white rounded-2xl backdrop-blur-md border border-white/20 transition-all active:scale-95 cursor-pointer"
+            title="Pause / Resume (Space bar)"
+            className="p-3 bg-black/40 hover:bg-black/60 text-white rounded-2xl backdrop-blur-md border border-white/20 transition-all active:scale-95 cursor-pointer flex items-center space-x-1.5"
           >
             <Pause className="w-5 h-5" />
+            <span className="text-[10px] uppercase font-extrabold text-amber-300 hidden sm:inline tracking-wider">
+              SPACE
+            </span>
           </button>
         </div>
       </div>

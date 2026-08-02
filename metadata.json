@@ -1,6 +1,8 @@
 {
   "name": "Fruit Ninja",
-  "description": "A Fruit Ninja game featuring fruit physics, blade slicing, combos, bombs, sound effects, pause/resume, and full restart capability.",
+  "description": "A Fruit Ninja game featuring fruit physics, blade slicing, combos, bombs, sound effects, customizable game speed, and Space bar pause/resume control.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

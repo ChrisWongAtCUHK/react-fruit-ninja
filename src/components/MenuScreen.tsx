@@ -95,7 +95,9 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onStartGame }) => {
             FRUIT <span className="text-amber-400">NINJA</span>
           </h1>
           <p className="text-amber-200/80 font-medium text-sm md:text-base">
-            Slice fruits, build combos, avoid bombs & reset anytime!
+            Slice fruits, build combos, avoid bombs & press{' '}
+            <span className="text-amber-300 font-bold">SPACE</span> to
+            pause/resume!
           </p>
         </div>
 

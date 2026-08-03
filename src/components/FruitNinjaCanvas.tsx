@@ -718,10 +718,14 @@ export const FruitNinjaCanvas: React.FC<FruitNinjaCanvasProps> = ({
             <div className="flex flex-col space-y-3 pt-2">
               <button
                 onClick={togglePause}
+                title="Resume Game (Space bar)"
                 className="w-full py-3.5 px-6 bg-linear-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold rounded-2xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center space-x-2 text-lg cursor-pointer"
               >
                 <Play className="w-5 h-5 fill-slate-950" />
                 <span>Resume Game</span>
+                <span className="ml-1.5 px-2 py-0.5 text-xs font-black bg-slate-950/20 text-slate-950 rounded-md uppercase tracking-wide">
+                  Space
+                </span>
               </button>
 
               <button
